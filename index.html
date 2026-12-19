@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Algo Lab — sorting and pathfinding, step by step</title>
+<meta name="description" content="An algorithm visualiser: six sorting algorithms and four pathfinding algorithms on a canvas, with step-by-step playback, speed control and measured complexity." />
+<meta name="theme-color" content="#0b0f14" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b0f14'/><rect x='7' y='17' width='4' height='9' rx='1' fill='%232dd4bf'/><rect x='14' y='11' width='4' height='15' rx='1' fill='%232dd4bf'/><rect x='21' y='7' width='4' height='19' rx='1' fill='%232dd4bf'/></svg>" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <div class="brand">
+      <span class="brand__mark" aria-hidden="true"></span>
+      <span class="brand__name">Algo&nbsp;Lab</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Visualiser mode">
+      <button class="tab is-active" role="tab" id="tab-sort" aria-selected="true" aria-controls="panel-sort" data-mode="sort">Sorting</button>
+      <button class="tab" role="tab" id="tab-path" aria-selected="false" aria-controls="panel-path" data-mode="path">Pathfinding</button>
+    </nav>
+    <a class="topbar__link" href="#how">How it works</a>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+  <section class="intro">
+    <h1>Watch the algorithm think.</h1>
+    <p>
+      Every run is a recorded list of primitive operations: a comparison, a swap, a write, a visit.
+      The canvas replays those operations one at a time, so you can step forward, step back and see
+      exactly where the work goes.
+    </p>
+  </section>
+
+  <section class="stage" id="panel-sort" aria-labelledby="tab-sort">
+    <div class="controls">
+      <div class="field">
+        <label for="sort-algo">Algorithm</label>
+        <select id="sort-algo">
+          <option value="bubble">Bubble sort</option>
+          <option value="insertion">Insertion sort</option>
+          <option value="selection">Selection sort</option>
+          <option value="merge">Merge sort</option>
+          <option value="quick">Quicksort</option>
+          <option value="heap">Heapsort</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="sort-size">Array size <output id="sort-size-out">40</output></label>
+        <input type="range" id="sort-size" min="8" max="140" step="4" value="40" />
+      </div>
+
+      <div class="field">
+        <label for="sort-shape">Input order</label>
+        <select id="sort-shape">
+          <option value="random">Random</option>
+          <option value="nearly">Nearly sorted</option>
+          <option value="reversed">Reversed</option>
+          <option value="few">Few unique values</option>
+        </select>
+      </div>
+
+      <div class="transport" role="group" aria-label="Playback">
+        <button class="btn btn--icon" id="sort-reset" title="Reset (R)" aria-label="Reset">&#8634;</button>
+        <button class="btn btn--icon" id="sort-back" title="Step back (&larr;)" aria-label="Step back">&#8249;</button>
+        <button class="btn btn--play" id="sort-play" title="Play or pause (space)" aria-label="Play">Play</button>
+        <button class="btn btn--icon" id="sort-next" title="Step forward (&rarr;)" aria-label="Step forward">&#8250;</button>
+        <button class="btn btn--icon" id="sort-end" title="Jump to the end" aria-label="Jump to the end">&#187;</button>
+      </div>
+
+      <div class="field">
+        <label for="sort-speed">Speed <output id="sort-speed-out">8&times;</output></label>
+        <input type="range" id="sort-speed" min="1" max="40" step="1" value="8" />
+      </div>
+
+      <dl class="stats" id="sort-stats">
+        <div><dt>Comparisons</dt><dd id="stat-compare">0</dd></div>
+        <div><dt>Swaps / writes</dt><dd id="stat-write">0</dd></div>
+        <div><dt>Step</dt><dd id="stat-step">0 / 0</dd></div>
+      </dl>
+
+      <p class="hint" id="sort-hint">Bars are array values. The amber pair is being compared, teal marks a completed write or swap.</p>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="sort-canvas" role="img" aria-label="Sorting visualisation"></canvas>
+      <div class="legend">
+        <span><i class="dot dot--cmp"></i>comparing</span>
+        <span><i class="dot dot--write"></i>writing</span>
+        <span><i class="dot dot--done"></i>in place</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="stage is-hidden" id="panel-path" aria-labelledby="tab-path">
+    <div class="controls">
+      <div class="field">
+        <label for="path-algo">Algorithm</label>
+        <select id="path-algo">
+          <option value="bfs">Breadth-first search</option>
+          <option value="dfs">Depth-first search</option>
+          <option value="dijkstra">Dijkstra</option>
+          <option value="astar">A*</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="brush">Brush</label>
+        <select id="brush">
+          <option value="wall">Wall</option>
+          <option value="mud">Mud (cost 6)</option>
+          <option value="erase">Erase</option>
+        </select>
+      </div>
+
+      <div class="transport" role="group" aria-label="Playback">
+        <button class="btn btn--icon" id="path-reset" title="Clear the board" aria-label="Clear the board">&#8634;</button>
+        <button class="btn btn--icon" id="path-maze" title="Generate a random maze">Maze</button>
+        <button class="btn btn--icon" id="path-back" title="Step back" aria-label="Step back">&#8249;</button>
+        <button class="btn btn--play" id="path-play" title="Play or pause" aria-label="Play">Play</button>
+        <button class="btn btn--icon" id="path-next" title="Step forward" aria-label="Step forward">&#8250;</button>
+        <button class="btn btn--icon" id="path-end" title="Jump to the end" aria-label="Jump to the end">&#187;</button>
+      </div>
+
+      <div class="field">
+        <label for="path-speed">Speed <output id="path-speed-out">8&times;</output></label>
+        <input type="range" id="path-speed" min="1" max="40" step="1" value="8" />
+      </div>
+
+      <dl class="stats" id="path-stats">
+        <div><dt>Visited</dt><dd id="stat-visited">0</dd></div>
+        <div><dt>Frontier</dt><dd id="stat-frontier">0</dd></div>
+        <div><dt>Path cost</dt><dd id="stat-cost">&mdash;</dd></div>
+      </dl>
+
+      <p class="hint">
+        Drag on the grid to draw. Start and end move with a drag too.
+        Mud costs 6 to enter: breadth-first search ignores that, Dijkstra and A* do not.
+      </p>
+    </div>
+
+    <div class="canvas-wrap canvas-wrap--grid">
+      <canvas id="path-canvas" role="img" aria-label="Pathfinding visualisation"></canvas>
+      <div class="legend">
+        <span><i class="dot dot--wall"></i>wall</span>
+        <span><i class="dot dot--mud"></i>mud</span>
+        <span><i class="dot dot--seen"></i>visited</span>
+        <span><i class="dot dot--path"></i>path</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="complexity">
+    <div class="section__head">
+      <h2>Complexity, measured</h2>
+      <p>
+        The table is not copied from a textbook. Every number under &ldquo;comparisons at n = 200&rdquo;
+        is counted by running the algorithm on random arrays of that size when the page loads.
+      </p>
+    </div>
+    <div class="complexity-layout">
+      <div class="table-scroll">
+        <table id="complexity-table">
+          <caption class="sr-only">Measured comparison counts for the sorting algorithms</caption>
+          <thead>
+            <tr>
+              <th scope="col">Algorithm</th>
+              <th scope="col">Best</th>
+              <th scope="col">Average</th>
+              <th scope="col">Worst</th>
+              <th scope="col">Space</th>
+              <th scope="col">Stable</th>
+              <th scope="col">Comparisons at n = 200</th>
+              <th scope="col">Growth when n doubles</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="chart-card">
+        <h3>Comparisons vs input size</h3>
+        <canvas id="growth-canvas" role="img" aria-label="Comparisons against input size for each algorithm"></canvas>
+        <div class="chart-legend" id="growth-legend"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="section__head">
+      <h2>How it works</h2>
+    </div>
+    <div class="cards">
+      <article class="card">
+        <h3>Algorithms are generators</h3>
+        <p>
+          Each algorithm is a JavaScript generator that yields primitive operations instead of
+          touching the DOM. Sorting yields <code>compare</code>, <code>swap</code> and <code>write</code>;
+          pathfinding yields <code>visit</code> and <code>path</code>. Recording them is then a matter of
+          looping until the generator is done.
+        </p>
+      </article>
+      <article class="card">
+        <h3>Playback is a replay</h3>
+        <p>
+          The visualiser never stores a snapshot per frame. It keeps the recorded operations and, to
+          reach step <em>k</em>, replays operations 1 to <em>k</em> on a copy of the initial input.
+          Jumping backwards is the same operation, which keeps the code honest and memory flat.
+        </p>
+      </article>
+      <article class="card">
+        <h3>One canvas, two scales</h3>
+        <p>
+          Canvas is drawn in CSS pixels with the backing store scaled by
+          <code>devicePixelRatio</code>, so bars and cells stay sharp on a phone. Every resize
+          recomputes the layout from the container width, never from a hard-coded size.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>Built by Mohamed Ahmed Esmat Soliman. Plain HTML, CSS and JavaScript, no dependencies.</p>
+  </footer>
+</main>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
